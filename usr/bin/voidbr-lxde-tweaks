@@ -1,0 +1,340 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+#
+#   voidbr-lxde-tweaks
+#   Created: ter 15 dez 2026 20:43:51 -04
+#   Altered: ter 15 dez 2026 20:43:51 -04
+#
+#   Copyright (c) 2026, Vilmar Catafesta <vcatafesta@gmail.com>
+#   Copyright (c) 2026, VoidLinuxBR Team
+#   Assembled By Vilmar Catafesta for the VoidBR project.
+#   All rights reserved.
+#
+#   - v1.0 (2026-12-15): Versão inicial — GTK4 + PyGObject, no padrão dos outros
+#     voidbr-*-tweaks, com a base comum dos sabores X11 (voidbr-utils:
+#     /usr/lib/voidbr/voidbr_x11_tweaks.py). Abas Aparência, Janelas (tema do
+#     Openbox, foco, botões), Painel (lxpanel), Papel de parede (pcmanfm), Áreas
+#     de trabalho, Teclado/mouse/touchpad (com a lista de atalhos do Openbox),
+#     Idioma e região e Tela de login; botões 👤 Usuário, 🗂️ Perfis, 🔵 Padrão
+#     LXDE, ↩️ Padrão VoidBR e ✅ Aplicar. Textos traduzidos (gettext, domínio
+#     voidbr-lxde-tweaks).
+#
+#   Redistribution and use in source and binary forms, with or without
+#   modification, are permitted provided that the following conditions
+#   are met:
+#   1. Redistributions of source code must retain the above copyright
+#      notice, this list of conditions and the following disclaimer.
+#   2. Redistributions in binary form must reproduce the above copyright
+#      notice, this list of conditions and the following disclaimer in the
+#      documentation and/or other materials provided with the distribution.
+#
+#   THIS SOFTWARE IS PROVIDED BY Vilmar Catafesta ''AS IS'' AND ANY EXPRESS OR
+#   IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+#   OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+#   IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
+#   INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+#   NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+#   DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+#   THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+#   (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+#   THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+##############################################################################
+"""
+VoidBR LXDE Tweaks - ajustes do LXDE do VoidBR sem abrir arquivo de
+configuração.
+
+Requer: PyGObject (GTK4) e o voidbr-utils (base comum dos Tweaks X11).
+
+O que o app altera (sempre no usuário atual):
+    ~/.config/lxsession/LXDE/desktop.conf    tema, ícones, cursor, fonte e
+                                             repetição do teclado
+    ~/.config/openbox/lxde-rc.xml            tema das janelas, foco, botões e
+                                             áreas de trabalho
+    ~/.config/lxpanel/LXDE/panels/panel      posição, altura e esconder o painel
+    ~/.config/pcmanfm/LXDE/desktop-items-0.conf   papel de parede
+    mouse e touchpad: ver voidbr_x11_tweaks
+"""
+
+import configparser
+import os
+import re
+import shutil
+import sys
+
+import gettext
+
+sys.path.insert(0, "/usr/lib/voidbr")
+import voidbr_x11_tweaks as x11  # noqa: E402
+
+gettext.bindtextdomain("voidbr-lxde-tweaks", "/usr/share/locale")
+_ = gettext.translation("voidbr-lxde-tweaks", "/usr/share/locale", fallback=True).gettext
+
+VERSAO = "1.0"
+DESKTOP_CONF = os.path.join(x11.CONFIG, "lxsession", "LXDE", "desktop.conf")
+RCXML = os.path.join(x11.CONFIG, "openbox", "lxde-rc.xml")
+PAINEL = os.path.join(x11.CONFIG, "lxpanel", "LXDE", "panels", "panel")
+PCMANFM = os.path.join(x11.CONFIG, "pcmanfm", "LXDE", "desktop-items-0.conf")
+MODO_PCMANFM = {"fill": "crop", "fit": "fit", "center": "center", "stretch": "stretch",
+                "tile": "tile"}
+LAYOUT = {"direita": "NLIMC", "esquerda": "CMILN"}
+
+ACOES = {
+    "Close": _("Fechar a janela"), "Iconify": _("Minimizar"),
+    "ToggleMaximize": _("Maximizar"), "ToggleShowDesktop": _("Mostrar a área de trabalho"),
+    "NextWindow": _("Próxima janela"), "PreviousWindow": _("Janela anterior"),
+    "GoToDesktop": _("Ir para a área de trabalho"), "SendToDesktop": _("Mandar para a área"),
+    "ShowMenu": _("Abrir o menu"), "Reconfigure": _("Recarregar o Openbox"),
+}
+
+
+def _ini(caminho):
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    cp.optionxform = str
+    try:
+        cp.read(caminho, encoding="utf-8")
+    except configparser.Error:
+        pass
+    return cp
+
+
+def _ini_gravar(caminho, secao, pares):
+    cp = _ini(caminho)
+    if not cp.has_section(secao):
+        cp.add_section(secao)
+    for k, val in pares.items():
+        cp[secao][k] = str(val)
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    with open(caminho, "w", encoding="utf-8") as f:
+        cp.write(f, space_around_delimiters=False)
+
+
+def _secao_xml(txt, tag):
+    m = re.search(rf"<{tag}>(.*?)</{tag}>", txt or "", flags=re.S)
+    return m
+
+
+def _xml_trocar(txt, secao, tag, valor):
+    """Troca o primeiro <tag>…</tag> de fora dos comentários dentro de <secao>."""
+    m = _secao_xml(txt, secao)
+    if not m:
+        raise RuntimeError(_("a seção <%s> não está no %s.") % (secao, RCXML))
+    corpo = m.group(1)
+    sem_coment = re.sub(r"<!--.*?-->", lambda c: " " * len(c.group(0)), corpo, flags=re.S)
+    t = re.search(rf"<{tag}>[^<]*</{tag}>", sem_coment)
+    if t:
+        corpo = corpo[:t.start()] + f"<{tag}>{valor}</{tag}>" + corpo[t.end():]
+    else:
+        corpo = f"\n    <{tag}>{valor}</{tag}>" + corpo
+    return txt[:m.start(1)] + corpo + txt[m.end(1):]
+
+
+def _xml_ler(txt, secao, tag):
+    m = _secao_xml(txt, secao)
+    if not m:
+        return None
+    sem_coment = re.sub(r"<!--.*?-->", "", m.group(1), flags=re.S)
+    t = re.search(rf"<{tag}>([^<]*)</{tag}>", sem_coment)
+    return t.group(1).strip() if t else None
+
+
+class Lxde(x11.Sabor):
+    nome = "LXDE"
+    chave = "lxde"
+    versao = VERSAO
+    app_id = "org.voidbr.LxdeTweaks"
+    subtitulo = _("Aparência, janelas, painel, papel de parede, áreas de trabalho, teclado e mouse")
+    rotulo_barra = _("📊 Painel")
+    campos = {"gtk_tema", "icones", "cursor", "cursor_tamanho", "fonte",
+              "tema_janela", "foco", "botoes",
+              "barra_posicao", "barra_altura", "barra_esconder",
+              "areas",
+              "papel", "papel_modo",
+              "repeticao_atraso", "repeticao_taxa",
+              "toque", "rolagem_natural", "velocidade"}
+    PADRAO = {
+        "gtk_tema": "Tokyonight-Dark-Theme", "icones": "Tokyonight-Dark-Icons",
+        "cursor": "Nordic-cursors", "cursor_tamanho": 18, "fonte": "Sans 10",
+        "tema_janela": "Adapta-Nokto", "foco": "clique", "botoes": "direita",
+        "barra_posicao": "bottom", "barra_altura": 30, "barra_esconder": False,
+        "areas": 2,
+        "papel": "/usr/share/backgrounds/voidbr/voidbr-wallpaper.avif", "papel_modo": "fill",
+        "repeticao_atraso": 500, "repeticao_taxa": 30,
+        "toque": True, "rolagem_natural": False, "velocidade": 0,
+    }
+    arquivos_skel = [".config/lxsession", ".config/openbox", ".config/lxpanel", ".config/pcmanfm",
+                     ".config/libfm"] + x11.ARQ_GTK
+    editar = [(_("📝 Editar os atalhos (lxde-rc.xml do Openbox)"), RCXML),
+              (_("📝 Editar o painel (lxpanel)"), PAINEL)]
+    tooltip_sabor = _("Volta ao LXDE original: painel, Openbox e papel de parede de fábrica, sem "
+                      "nada do VoidBR.")
+    tooltip_voidbr = _("Volta ao visual VoidBR completo: tema Tokyo Night, painel, atalhos e "
+                       "papel de parede.")
+    dica_padrao_sabor = _("As pastas do lxsession, lxpanel, Openbox e pcmanfm saem, e o LXDE usa "
+                          "as de fábrica do sistema (/etc/xdg). Vale no próximo login. Para "
+                          "voltar, use o botão Padrão VoidBR ou rode voidbr-lxde-tweaks "
+                          "--padrao-voidbr no terminal. Os arquivos atuais ficam guardados em "
+                          "~/.voidbr-skel-backup-<data>.")
+    opcoes_barra_altura = (20, 64, 2)
+    nota_aparencia = _("O LXDE aplica o tema, os ícones, o cursor e a fonte no próximo login "
+                       "(saia e entre de novo).")
+
+    def rodando(self):
+        return x11.tem_x() and (x11.rodando("lxsession") or x11.rodando("openbox"))
+
+    # ----- aparência e teclado: lxsession (xsettings do LXDE) -----
+    def ler_aparencia(self, v):
+        x11.gtk_ler(v)
+        cp = _ini(DESKTOP_CONF)
+        if cp.has_section("GTK"):
+            g = cp["GTK"]
+            for chave, campo in (("sNet/ThemeName", "gtk_tema"), ("sNet/IconThemeName", "icones"),
+                                 ("sGtk/CursorThemeName", "cursor"), ("sGtk/FontName", "fonte")):
+                if g.get(chave):
+                    v[campo] = g[chave]
+            try:
+                v["cursor_tamanho"] = int(g.get("iGtk/CursorThemeSize", v["cursor_tamanho"]))
+            except ValueError:
+                pass
+
+    def gravar_aparencia(self, v):
+        _ini_gravar(DESKTOP_CONF, "GTK", {
+            "sNet/ThemeName": v["gtk_tema"], "sNet/IconThemeName": v["icones"],
+            "sGtk/CursorThemeName": v["cursor"], "iGtk/CursorThemeSize": int(v["cursor_tamanho"]),
+            "sGtk/FontName": v["fonte"]})
+        x11.gtk_gravar(v)
+
+    def ler_teclado(self, v):
+        cp = _ini(DESKTOP_CONF)
+        if cp.has_section("Keyboard"):
+            k = cp["Keyboard"]
+            try:
+                v["repeticao_atraso"] = int(k.get("Delay", v["repeticao_atraso"]))
+                intervalo = int(k.get("Interval", 0))
+                if intervalo > 0:
+                    v["repeticao_taxa"] = round(1000 / intervalo)
+            except ValueError:
+                pass
+
+    def gravar_teclado(self, v):
+        taxa = max(1, int(v["repeticao_taxa"]))
+        _ini_gravar(DESKTOP_CONF, "Keyboard", {"Delay": int(v["repeticao_atraso"]),
+                                               "Interval": round(1000 / taxa)})
+        if x11.tem_x():
+            x11.rodar(["xset", "r", "rate", str(int(v["repeticao_atraso"])), str(taxa)])
+
+    # ----- janelas e áreas: Openbox -----
+    def temas_janela(self):
+        return x11.temas_com("openbox-3")
+
+    def ler_janelas(self, v):
+        txt = x11.ler(RCXML) or ""
+        v["tema_janela"] = _xml_ler(txt, "theme", "name") or v["tema_janela"]
+        v["foco"] = "mouse" if (_xml_ler(txt, "focus", "followMouse") or "no") == "yes" else "clique"
+        lay = _xml_ler(txt, "theme", "titleLayout") or "NLIMC"
+        v["botoes"] = "esquerda" if lay.find("C") < lay.find("L") else "direita"
+
+    def gravar_janelas(self, v):
+        txt = x11.ler(RCXML)
+        if txt is None:
+            raise RuntimeError(_("%s não existe (use o Padrão VoidBR).") % RCXML)
+        txt = _xml_trocar(txt, "theme", "name", v["tema_janela"])
+        txt = _xml_trocar(txt, "theme", "titleLayout", LAYOUT.get(v["botoes"], "NLIMC"))
+        txt = _xml_trocar(txt, "focus", "followMouse", "yes" if v["foco"] == "mouse" else "no")
+        x11.gravar(RCXML, txt)
+
+    def ler_areas(self, v):
+        try:
+            v["areas"] = int(_xml_ler(x11.ler(RCXML) or "", "desktops", "number") or v["areas"])
+        except ValueError:
+            pass
+
+    def gravar_areas(self, v):
+        txt = x11.ler(RCXML)
+        if txt is None:
+            raise RuntimeError(_("%s não existe (use o Padrão VoidBR).") % RCXML)
+        x11.gravar(RCXML, _xml_trocar(txt, "desktops", "number", int(v["areas"])))
+        if x11.tem_x():
+            # o Openbox só lê o número no início; o pedido EWMH muda na hora
+            x11.rodar(["xdotool", "set_num_desktops", str(int(v["areas"]))])
+
+    # ----- painel: lxpanel -----
+    def ler_barra(self, v):
+        txt = x11.ler(PAINEL) or ""
+        m = re.search(r"^Global\s*\{(.*?)^\}", txt, flags=re.M | re.S)
+        if not m:
+            return
+        g = m.group(1)
+        e = re.search(r"^[ \t]*edge=(\w+)", g, flags=re.M)
+        if e:
+            v["barra_posicao"] = "top" if e.group(1) == "top" else "bottom"
+        h = re.search(r"^[ \t]*height=(\d+)", g, flags=re.M)
+        if h:
+            v["barra_altura"] = int(h.group(1))
+        a = re.search(r"^[ \t]*autohide=(\d)", g, flags=re.M)
+        v["barra_esconder"] = bool(a and a.group(1) == "1")
+
+    def gravar_barra(self, v):
+        txt = x11.ler(PAINEL)
+        m = re.search(r"^Global\s*\{(.*?)^\}", txt or "", flags=re.M | re.S)
+        if not m:
+            raise RuntimeError(_("a seção Global não está no %s.") % PAINEL)
+        g = m.group(1)
+        for chave, valor in (("edge", v["barra_posicao"]), ("height", int(v["barra_altura"])),
+                             ("autohide", 1 if v["barra_esconder"] else 0),
+                             ("heightwhenhidden", 2)):
+            g = x11.trocar_chave(g, rf"^[ \t]*{chave}=.*$", f"  {chave}={valor}")
+        x11.gravar(PAINEL, txt[:m.start(1)] + g + txt[m.end(1):])
+
+    # ----- papel de parede: pcmanfm -----
+    def ler_papel(self, v):
+        cp = _ini(PCMANFM)
+        if cp.has_section("*"):
+            s = cp["*"]
+            v["papel"] = s.get("wallpaper", v["papel"])
+            inv = {b: a for a, b in MODO_PCMANFM.items()}
+            v["papel_modo"] = inv.get(s.get("wallpaper_mode", ""), v["papel_modo"])
+
+    def gravar_papel(self, v):
+        modo = MODO_PCMANFM.get(v["papel_modo"], "crop")
+        if x11.tem_x() and x11.rodando("pcmanfm"):
+            # o pcmanfm da área de trabalho troca na hora (e só grava o config ao sair)
+            x11.rodar(["pcmanfm", "--set-wallpaper", v["papel"], "--wallpaper-mode", modo])
+        _ini_gravar(PCMANFM, "*", {"wallpaper": v["papel"], "wallpaper_mode": modo,
+                                   "wallpaper_common": 1})
+
+    def recarregar(self, grupos):
+        if grupos & {"janelas", "areas"}:
+            x11.rodar(["openbox", "--reconfigure"])
+        if "barra" in grupos:
+            x11.rodar(["lxpanelctl", "restart"])
+        # a aparência é do xsettings do lxsession: só relê no próximo login
+        # ("lxsession -r" abre uma segunda sessão e derruba as áreas de trabalho)
+
+    def atalhos(self):
+        txt = x11.ler(RCXML) or ""
+        txt = re.sub(r"<!--.*?-->", "", txt, flags=re.S)
+        lista = []
+        for m in re.finditer(r'<keybind key="([^"]+)">(.*?)</keybind>', txt, flags=re.S):
+            teclas = (m.group(1).replace("W-", "Super+").replace("C-", "Ctrl+")
+                      .replace("A-", "Alt+").replace("S-", "Shift+"))
+            acao = re.search(r'<action name="(\w+)"', m.group(2))
+            cmd = re.search(r"<(?:command|execute)>([^<]+)</", m.group(2))
+            if cmd:
+                descr = cmd.group(1).strip()
+            elif acao:
+                descr = ACOES.get(acao.group(1), acao.group(1))
+            else:
+                continue
+            lista.append((teclas, descr))
+        return lista
+
+    def padrao_sabor(self):
+        for rel in (".config/lxsession", ".config/openbox", ".config/lxpanel", ".config/pcmanfm"):
+            p = os.path.join(x11.HOME, rel)
+            if os.path.isdir(p):
+                shutil.rmtree(p)
+        return False
+
+
+if __name__ == "__main__":
+    sys.exit(x11.main(Lxde()))

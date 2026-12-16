@@ -1,0 +1,102 @@
+# Chili Tradutor Go - 2.1.31-20261203
+# Copyright (C) 2019-2026 Vilmar Catafesta <vcatafesta@gmail.com>
+# This file is distributed under the same license as the voidbr-lxde-tweaks package.
+msgid ""
+msgstr ""
+"Project-Id-Version: voidbr-lxde-tweaks\n"
+"POT-Creation-Date: 2026-12-15 17:42-0400\n"
+"PO-Revision-Date: 2026-12-15 17:42-0400\n"
+"Last-Translator: Vilmar Catafesta <vcatafesta@gmail.com>\n"
+"Language-Team: ru <https://github.com/chililinux/chili-tradutor-go>\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: usr/bin/voidbr-lxde-tweaks:82
+msgid "Fechar a janela"
+msgstr "Закрыть окно"
+
+#: usr/bin/voidbr-lxde-tweaks:82
+msgid "Minimizar"
+msgstr "Свернуть"
+
+#: usr/bin/voidbr-lxde-tweaks:83
+msgid "Maximizar"
+msgstr "Развернуть"
+
+#: usr/bin/voidbr-lxde-tweaks:83
+msgid "Mostrar a área de trabalho"
+msgstr "Показать рабочий стол"
+
+#: usr/bin/voidbr-lxde-tweaks:84
+msgid "Próxima janela"
+msgstr "Следующее окно"
+
+#: usr/bin/voidbr-lxde-tweaks:84
+msgid "Janela anterior"
+msgstr "Предыдущее окно"
+
+#: usr/bin/voidbr-lxde-tweaks:85
+msgid "Ir para a área de trabalho"
+msgstr "Перейти на рабочий стол"
+
+#: usr/bin/voidbr-lxde-tweaks:85
+msgid "Mandar para a área"
+msgstr "Отправить на рабочий стол"
+
+#: usr/bin/voidbr-lxde-tweaks:86
+msgid "Abrir o menu"
+msgstr "Открыть меню"
+
+#: usr/bin/voidbr-lxde-tweaks:86
+msgid "Recarregar o Openbox"
+msgstr "Перезагрузить Openbox"
+
+#: usr/bin/voidbr-lxde-tweaks:120
+#, python-format
+msgid "a seção <%s> não está no %s."
+msgstr "раздела <%s> нет в %s."
+
+#: usr/bin/voidbr-lxde-tweaks:145
+msgid "Aparência, janelas, painel, papel de parede, áreas de trabalho, teclado e mouse"
+msgstr "Внешний вид, окна, панель, обои, рабочие столы, клавиатура и мышь"
+
+#: usr/bin/voidbr-lxde-tweaks:146
+msgid "📊 Painel"
+msgstr "📊 Панель"
+
+#: usr/bin/voidbr-lxde-tweaks:166
+msgid "📝 Editar os atalhos (lxde-rc.xml do Openbox)"
+msgstr "📝 Редактировать сочетания клавиш (lxde-rc.xml Openbox)"
+
+#: usr/bin/voidbr-lxde-tweaks:167
+msgid "📝 Editar o painel (lxpanel)"
+msgstr "📝 Редактировать панель (lxpanel)"
+
+#: usr/bin/voidbr-lxde-tweaks:168
+msgid "Volta ao LXDE original: painel, Openbox e papel de parede de fábrica, sem nada do VoidBR."
+msgstr "Вернуть исходный LXDE: заводские панель, Openbox и обои, без VoidBR."
+
+#: usr/bin/voidbr-lxde-tweaks:170
+msgid "Volta ao visual VoidBR completo: tema Tokyo Night, painel, atalhos e papel de parede."
+msgstr "Вернуть полный облик VoidBR: тема Tokyo Night, панель, сочетания клавиш и обои."
+
+#: usr/bin/voidbr-lxde-tweaks:172
+msgid "As pastas do lxsession, lxpanel, Openbox e pcmanfm saem, e o LXDE usa as de fábrica do sistema (/etc/xdg). Vale no próximo login. Para voltar, use o botão Padrão VoidBR ou rode voidbr-lxde-tweaks --padrao-voidbr no terminal. Os arquivos atuais ficam guardados em ~/.voidbr-skel-backup-<data>."
+msgstr "Папки lxsession, lxpanel, Openbox и pcmanfm удаляются, и LXDE использует заводские системные (/etc/xdg). Вступит в силу при следующем входе. Чтобы вернуться, нажмите кнопку «Стандарт VoidBR» или выполните в терминале voidbr-lxde-tweaks --padrao-voidbr. Текущие файлы сохраняются в ~/.voidbr-skel-backup-<дата>."
+
+#: usr/bin/voidbr-lxde-tweaks:178
+msgid "O LXDE aplica o tema, os ícones, o cursor e a fonte no próximo login (saia e entre de novo)."
+msgstr "LXDE применит тему, значки, курсор и шрифт при следующем входе (выйдите и войдите снова)."
+
+#: usr/bin/voidbr-lxde-tweaks:239 usr/bin/voidbr-lxde-tweaks:254
+#, python-format
+msgid "%s não existe (use o Padrão VoidBR)."
+msgstr "%s не существует (используйте стандарт VoidBR)."
+
+#: usr/bin/voidbr-lxde-tweaks:280
+#, python-format
+msgid "a seção Global não está no %s."
+msgstr "раздела Global нет в %s."
